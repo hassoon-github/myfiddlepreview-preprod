@@ -732,6 +732,7 @@ if (window.self !== window.top) {
               let urlBase = location.origin +"/myfiddlepreview/assets/";
               let cssText = \`
                 #console-panel{
+                  --textColor: \${currentTheme.data.colors.textColor};
                   --themeForeGround: \${currentTheme.data.colors.fgColor};
                   --themeBackground: \${currentTheme.data.colors.bgColor};
                   --themeSelectionBackground: \${currentTheme.data.colors.selectionBgColor};
