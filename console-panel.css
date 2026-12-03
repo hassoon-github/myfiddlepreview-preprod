@@ -737,7 +737,7 @@
     visibility: var(--themeForeGround);
 
     box-shadow: 0 0 2px 0px var(--themeCursorForeground);
-
+    color: var(--themeColor);
     background-color: var(--themeBackground);
     outline: none;
     z-index: 1;
