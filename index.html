@@ -8,22 +8,43 @@
 		#console-panel .dev-tools-icon-container-right-bottom {
 			display: none !important;
 		}
-		html{
-			width:100%;
-			height:100%;
+
+		html {
+			width: 100%;
+			height: 100%;
 			overflow: hidden;
 		}
 
-		body{
-			width:100%;
+		body {
+			width: 100%;
 			height: 100%;
-			margin:0px;
+			margin: 0px;
+		}
+
+		iframe.console-panel {
+			width: 100%;
+			height: 300px;
+			bottom: 0px;
+			left: 0px;
+			position: fixed;
+			border: none;
+		}
+
+		iframe.console-panel.hide {
+			display: none;
+		}
+
+		iframe.fiddle {
+			height: 100%;
+			width: 100%;
+			border: none;
 		}
 	</style>
 
 </head>
 
 <body>
+	<iframe src="./console-panel/index.html" class="console-panel hide"> </iframe>
 	<script>
 		window.onerror = function (e) {
 			console.log("Error: ", e);
@@ -31,13 +52,15 @@
 	</script>
 	<script id="myscript" src="./server.js">
 	</script>
-
 	<script id="fiddle-security">
 		if (window.self === window.top) {
 			document.head.innerHTML = "<meta charset='utf-8'>";
 			document.body.innerHTML = "<h1>Running this web page directly is forbidden, good day.</h1>";
 		}
 		document.querySelector("script#fiddle-security").remove();
+	</script>
+	<script>
+		var consolePanelIframeEl = document.querySelector("iframe.console-panel");
 	</script>
 </body>
 
