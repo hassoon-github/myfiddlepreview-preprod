@@ -790,19 +790,9 @@ if (window.self !== window.top) {
   });
 
   window.addEventListener("message", function (event) {
+    var messageObj = {};
 
-    if (event.origin === location.origin && event.data.type === "sub-console-panel-iframe-loaded") { //sub console-panel iframe loaded ? (re)render console-panel with its style
-      console.log("console-panel iframe: message event received : ", event);
-      if (currentFiddleTheme && currentFiddleTheme.id == "dark-theme") {
-        consolePanelIframeEl.contentWindow.postMessage("change-console-theme-dark", location.origin);
-        consolePanelIframeEl.style.boxShadow = "0px 0px 5px 0px " + fiddleThemeDark.data.colors.tableBorderColor;
-      }
-      else if (currentFiddleTheme && currentFiddleTheme.id == "light-theme") {
-        consolePanelIframeEl.contentWindow.postMessage("change-console-theme-light", location.origin);
-        consolePanelIframeEl.style.boxShadow = "0px 0px 5px 0px " + fiddleThemeLight.data.colors.tableBorderColor;
-      }
-    }
-    else if (event.origin === location.origin && event.data.type === "sub-iframe-loaded") {//sub fiddle iframe loaded ? inform top and align console panel theme with fiddle theme
+    if (event.origin === location.origin && event.data.type === "sub-iframe-loaded") {//sub fiddle iframe loaded ? inform top and align console panel theme with fiddle theme
       //console.log("iframe message event received: ", event);
       window.parent.postMessage({ type: "sub-iframe-loaded" }, fiddleOrigin);
       console.log("fiddle iframe: message event received : ", event);
@@ -814,8 +804,12 @@ if (window.self !== window.top) {
       console.log("run data = ", data);
       currentFiddleTheme = data.currentTheme;
       isConsoleOn = data.isConsoleOn;
-      if(isConsoleOn){
-        consolePanelIframeEl.contentWindow.postMessage("console-show", location.origin);
+      if (isConsoleOn) {
+        messageObj = {
+          type: "console-show",
+          theme: currentFiddleTheme
+        }
+        consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
         consolePanelIframeEl.classList.remove("hide");
       }
       generateDocument(data);
@@ -828,32 +822,47 @@ if (window.self !== window.top) {
       console.log('arbitraryHtmlObj = ', arbitraryHtmlObj);
       let arbitraryHtmlId = JSON.parse(event.data.data).arbitraryHtmlId;
       if (keys.includes(earbitraryHtmlId)) {
-        consolePanelIframeEl.contentWindow.postMessage("console-hide", location.origin);
+        messageObj = {
+          type: "console-hide"
+        }
+        consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
         consolePanelIframeEl.classList.add("hide");
         generateDocument({ html: arbitraryHtmlObj[arbitraryHtmlId] })
       }
     }
 
     else if (event.origin === fiddleOrigin && event.data.type === "change-console-theme") {
-      let themeObj = JSON.parse(event.data.data);
-      if (themeObj.currentTheme.id == "dark-theme") {
-        consolePanelIframeEl.contentWindow.postMessage("change-console-theme-dark", location.origin);
-        consolePanelIframeEl.style.boxShadow = "0px 0px 5px 0px " + fiddleThemeDark.data.colors.tableBorderColor;
+      let themeObj = JSON.parse(event.data.data).currentTheme;
+      messageObj = { theme: themeObj };
+
+      if (themeObj.id == "dark-theme") {
+        messageObj.type = "change-console-theme-dark";
       }
-      else if (themeObj.currentTheme.id == "light-theme") {
-        consolePanelIframeEl.contentWindow.postMessage("change-console-theme-light", location.origin);
-        consolePanelIframeEl.style.boxShadow = "0px 0px 5px 0px " + fiddleThemeLight.data.colors.tableBorderColor;
+      else if (themeObj.id == "light-theme") {
+        messageObj.type = "change-console-theme-light";
       }
+
+      consolePanelIframeEl.style.boxShadow = "0px 0px 5px 0px " + themeObj.data.colors.tableBorderColor;
+      consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
     }
     else if (event.origin === fiddleOrigin && event.data.type == "console-show") {
+      let themeObj = JSON.parse(event.data.data).currentTheme;
+      messageObj = {
+        type: "console-show",
+        theme: themeObj
+      }
+
       isConsoleOn = true;
       consolePanelIframeEl.classList.remove("hide");
-      consolePanelIframeEl.contentWindow.postMessage("console-show", location.origin);
+      consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
     }
     else if (event.origin === fiddleOrigin && event.data.type == "console-hide") {
+      messageObj = {
+        type: "console-hide"
+      }
       isConsoleOn = false;
       consolePanelIframeEl.classList.add("hide");
-      consolePanelIframeEl.contentWindow.postMessage("console-hide", location.origin);
+      consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
     }
     /*else if (event.origin === fiddleOrigin && event.data.type == "console-mobile-update") {
       consolePanelIframeEl.contentWindow.postMessage("console-mobile-update", location.origin);
