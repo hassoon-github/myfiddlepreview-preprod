@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <script>
+        window.onerror = function (e) {
+            window.detectedError = e;
+        };
+    </script>
+    <script>
+        var currentFiddleTheme;
+        var isConsoleOn;
+
+        var fiddleThemeLight = {
+            id: 'light-theme',
+            data: {
+                colors: {
+                    textColor: "#393939",
+                    tableBorderColor: "#ababab",
+                    textInputBorderColor: "#7f7f7f",
+                    fgColor: '#333333',
+                    bgColor: '#FFFFFF',
+                    selectionBgColor: '#d2d2d2',
+                    highlightBgColor: '#FFFFFF',
+                    ressourcesCurrentChoiceBgColor: '#79c5632b',
+                    modalBgColor: '#1e1e1e9c',
+                    consoleWarnGbColor: "#fef6d5"
+                },
+            },
+        }
+
+        var fiddleThemeDark = {
+            id: 'dark-theme',
+            data: {
+                colors: {
+                    textColor: "#c5c5c5",
+                    tableBorderColor: "#8f8f8f",
+                    textInputBorderColor: "#808080",
+                    fgColor: '#d4d4d4',
+                    bgColor: '#1e1e1e',
+                    selectionBgColor: '#414141',
+                    highlightBgColor: '#1e1e1e',
+                    ressourcesCurrentChoiceBgColor: '#39ff002b',
+                    modalBgColor: '#1e1e1e9c',
+                    consoleWarnGbColor: "#fef6d5"
+                },
+            },
+        }
+
+
+        var moTargetNodeConsolePanelBody;
+        const moConfig = { childList: true, subtree: true };
+        const moCallback = (mutationList, observer) => {
+            for (const mutation of mutationList) {
+                //console.log("mutation observer called !");
+                if(mutation.type === "childList" && moTargetNodeConsolePanelBody.childElementCount > 0){
+                    moTargetNodeConsolePanelBody.lastElementChild.scrollIntoView();
+                }
+            }
+        }
+        const loggerBodyObserver = new MutationObserver(moCallback);
+
+        function generateConsoleStyleSheet(currentTheme) {
+            let urlBase = location.origin + "/myfiddlepreview/assets/";
+            let cssText =
+                `#console-panel{
+                  --textColor: ${currentTheme.data.colors.textColor};
+                  --themeForeGround: ${currentTheme.data.colors.fgColor};
+                  --themeBackground: ${currentTheme.data.colors.bgColor};
+                  --themeSelectionBackground: ${currentTheme.data.colors.selectionBgColor};
+                  --themeCursorForeground: ${currentTheme.data.colors.fgColor};
+                  --eraseIcon: url("${currentTheme.id.indexOf("dark-theme") > -1 ? urlBase + "erase_white.png" : urlBase + "erase.png"}");
+                  --crossIcon: url("${currentTheme.id.indexOf("dark-theme") > -1 ? urlBase + "cross_white.png" : urlBase + "cross.png"}");
+                  --arrowRight: url("${currentTheme.id.indexOf("dark-theme") > -1 ? urlBase + "arrow-right_white.png" : urlBase + "arrow-right.png"}");
+                  --arrowDown: url("${currentTheme.id.indexOf("dark-theme") > -1 ? urlBase + "arrow-down_white.png" : urlBase + "arrow-down.png"}");
+                  --log-mode-info: ${currentTheme.data.colors.textColor};
+                  --log-mode-warn-bg-color: ${currentTheme.data.colors.consoleWarnGbColor};
+                  --log-mode-unhandled-bg-color: ${currentTheme.data.colors.bgColor};
+                  --log-mode-warn-color: ${currentTheme.data.colors.textColor};
+                  --dev-tools-console-message-color: ${currentTheme.data.colors.textColor};
+                  --log-value-window-onerror-color: ${currentTheme.data.colors.textColor};
+                  --log-value-string-color: ${currentTheme.data.colors.textColor};
+                  --jsoneditor-button-bg-color: ${currentTheme.data.colors.selectionBgColor};
+                  --jsoneditor-field-color: ${currentTheme.data.colors.textColor};
+                  --jsoneditor-button-focus-bg-color: ${currentTheme.data.colors.ressourcesCurrentChoiceBgColor};
+                }`
+
+            let shadowRoot = myfiddleConsoleEl.shadowRoot;
+
+            var styleSheetCustomVarsEl = shadowRoot.querySelector("style#console-stylesheet-custom-vars");
+            var styleSheetEl = shadowRoot.querySelector("style#console-stylesheet");
+
+            if (styleSheetCustomVarsEl) {
+                styleSheetCustomVarsEl.remove();
+            }
+
+            if (styleSheetEl) {
+                styleSheetEl.remove();
+            }
+
+            styleSheetCustomVarsEl = document.createElement("style");
+            styleSheetCustomVarsEl.id = "console-stylesheet-custom-vars";
+            styleSheetCustomVarsEl.textContent = cssText;
+
+            styleSheetEl = document.createElement("link");
+            styleSheetEl.id = "console-stylesheet";
+            styleSheetEl.rel = "stylesheet";
+            styleSheetEl.href = "./console-panel.css";
+
+            shadowRoot.append(styleSheetCustomVarsEl);
+            shadowRoot.append(styleSheetEl);
+        }
+
+        var isProdMode = location.origin === "https://hassoon-github.github.io" ? true : false;
+        var fiddleOrigin = isProdMode ? "https://ghanhass.github.io" : "http://localhost:4200";
+
+        class fiddleConsole extends HTMLElement {
+            constructor() {
+                super();
+
+                this.attachShadow({ mode: "open" });
+
+            }
+        }
+
+        customElements.define("myfiddle-console", fiddleConsole);
+
+        var myfiddleConsoleEl = document.createElement("myfiddle-console");
+        var consolePanelEl;
+        myfiddleConsoleEl.style.cssText = "all: initial !important";
+
+        window.addEventListener("load", function () {
+            document.body.appendChild(myfiddleConsoleEl);
+            //console.log("load event inside the sub iframe!");
+            //console.log("-----------------------------");
+            window.parent.postMessage({ type: "sub-console-panel-iframe-loaded" }, location.origin);// notify parent iframe of load event
+
+            consolePanel.enable();
+
+            consolePanelEl = myfiddleConsoleEl.shadowRoot.querySelector("#console-panel.console-panel");
+            consolePanelEl.style.display = "none";
+
+            /*START setting up mutation observer logic*/
+            moTargetNodeConsolePanelBody = myfiddleConsoleEl.shadowRoot.querySelector(".dev-tools-console-body");
+            loggerBodyObserver.observe(moTargetNodeConsolePanelBody, moConfig);
+            /*END setting up mutation observer logic*/
+
+            //console.log("sub iframe load");
+            //console.log("window.detectedError = ", window.detectedError);
+
+            /*if (window.isConsoleOn || window.detectedError) {
+                window.parent.postMessage("detected-error", fiddleOrigin);
+                consolePanel.showConsolePanel();
+                consolePanelEl.style.display = "";
+            }*/
+
+            if (window.detectedError) {
+                console.error(window.detectedError.toString());
+            }
+        });
+
+        window.addEventListener("message", function (event) {
+
+            if (event.origin === location.origin && event.data === "change-console-theme-light") {
+                //console.log("sub-console-panel-iframe: change-console-theme-light message event received!");
+                generateConsoleStyleSheet(fiddleThemeLight);
+            }
+            else if (event.origin === location.origin && event.data === "change-console-theme-dark") {
+                //console.log("sub-console-panel-iframe: change-console-theme-dark message event received!");
+                generateConsoleStyleSheet(fiddleThemeDark);
+            }
+            else if (event.origin === location.origin && event.data == "console-show") {
+                console.log("sub-console-panel-iframe: console-show message event received!");
+                consolePanel.showConsolePanel();
+                consolePanelEl.style.display = "";
+
+                myfiddleConsoleEl.shadowRoot.querySelector("#console-panel #console-input").focus();
+            }
+
+            else if (event.origin === location.origin && event.data == "console-hide") {
+                console.log("sub-console-panel-iframe: console-hide message event received!");
+                consolePanelEl.style.display = "none";
+                consolePanel.hideConsolePanel();
+            }
+            else if (event.origin === location.origin && event.data == "console-mobile-update") {
+                /*console.log("sub-console-panel-iframe: console-mobile-update message event received!");
+                if (data.isFiddleMobileMode) {
+                    consolePanelEl.style.height = "100%";
+                }
+                else {
+                    consolePanelEl.style.height = "300px";
+                }*/
+            }
+        });
+    </script>
+
+    <script src="./console-panel.js"></script>
+
+</head>
+
+<body>
+
+</body>
+
+</html>
