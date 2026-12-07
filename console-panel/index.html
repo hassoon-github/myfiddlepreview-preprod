@@ -10,6 +10,8 @@
         };
     </script>
     <script>
+        var isWindowLoaded = false;
+        var todoTasksSinceLoad = [];
         var currentFiddleTheme;
         var isConsoleOn;
 
@@ -55,12 +57,30 @@
         const moCallback = (mutationList, observer) => {
             for (const mutation of mutationList) {
                 //console.log("mutation observer called !");
-                if(mutation.type === "childList" && moTargetNodeConsolePanelBody.childElementCount > 0){
+                if (mutation.type === "childList" && moTargetNodeConsolePanelBody.childElementCount > 0) {
                     moTargetNodeConsolePanelBody.lastElementChild.scrollIntoView();
                 }
             }
         }
         const loggerBodyObserver = new MutationObserver(moCallback);
+
+        var isProdMode = location.origin === "https://hassoon-github.github.io" ? true : false;
+        var fiddleOrigin = isProdMode ? "https://ghanhass.github.io" : "http://localhost:4200";
+
+        class fiddleConsole extends HTMLElement {
+            constructor() {
+                super();
+
+                this.attachShadow({ mode: "open" });
+
+            }
+        }
+
+        customElements.define("myfiddle-console", fiddleConsole);
+
+        var myfiddleConsoleEl = document.createElement("myfiddle-console");
+        var consolePanelEl;
+        myfiddleConsoleEl.style.cssText = "all: initial !important";
 
         function generateConsoleStyleSheet(currentTheme) {
             let urlBase = location.origin + "/myfiddlepreview/assets/";
@@ -113,25 +133,30 @@
             shadowRoot.append(styleSheetEl);
         }
 
-        var isProdMode = location.origin === "https://hassoon-github.github.io" ? true : false;
-        var fiddleOrigin = isProdMode ? "https://ghanhass.github.io" : "http://localhost:4200";
+        function runScheduledTask(messageObj) {
+            switch (true) {
+                case (messageObj.type == "console-show"):
+                    generateConsoleStyleSheet(messageObj.theme);
+                    consolePanel.showConsolePanel();
+                    consolePanelEl.style.display = "";
+                    myfiddleConsoleEl.shadowRoot.querySelector("#console-panel #console-input").focus();
+                    break;
 
-        class fiddleConsole extends HTMLElement {
-            constructor() {
-                super();
-
-                this.attachShadow({ mode: "open" });
-
+                case (messageObj.type == "console-hide"):
+                    consolePanelEl.style.display = "none";
+                    consolePanel.hideConsolePanel();
+                    break;
+                case (messageObj.type == "change-console-theme-light"):
+                    generateConsoleStyleSheet(fiddleThemeLight);
+                    break;
+                case (messageObj.type == "change-console-theme-dark"):
+                    generateConsoleStyleSheet(fiddleThemeDark);
+                    break;
             }
         }
 
-        customElements.define("myfiddle-console", fiddleConsole);
-
-        var myfiddleConsoleEl = document.createElement("myfiddle-console");
-        var consolePanelEl;
-        myfiddleConsoleEl.style.cssText = "all: initial !important";
-
         window.addEventListener("load", function () {
+            isWindowLoaded = true;
             document.body.appendChild(myfiddleConsoleEl);
             //console.log("load event inside the sub iframe!");
             //console.log("-----------------------------");
@@ -146,6 +171,13 @@
             moTargetNodeConsolePanelBody = myfiddleConsoleEl.shadowRoot.querySelector(".dev-tools-console-body");
             loggerBodyObserver.observe(moTargetNodeConsolePanelBody, moConfig);
             /*END setting up mutation observer logic*/
+
+            if (todoTasksSinceLoad.length) {
+                console.log("todoTasksSinceLoad array on sub iframe load = ", todoTasksSinceLoad);
+                todoTasksSinceLoad.forEach((task) => {
+                    runScheduledTask(task);
+                })
+            }
 
             //console.log("sub iframe load");
             //console.log("window.detectedError = ", window.detectedError);
@@ -163,28 +195,45 @@
 
         window.addEventListener("message", function (event) {
 
-            if (event.origin === location.origin && event.data === "change-console-theme-light") {
-                //console.log("sub-console-panel-iframe: change-console-theme-light message event received!");
-                generateConsoleStyleSheet(fiddleThemeLight);
+            if (event.origin === location.origin && event.data.type === "change-console-theme-light") {
+                if (isWindowLoaded) {
+                    console.log("sub-console-panel-iframe: change-console-theme-light message event received!");
+                    runScheduledTask({type: "change-console-theme-light", theme: event.data.theme});
+                }
+                else {
+                    todoTasksSinceLoad.push({ type: "change-console-theme-light", theme: event.data.theme });
+                }
             }
-            else if (event.origin === location.origin && event.data === "change-console-theme-dark") {
-                //console.log("sub-console-panel-iframe: change-console-theme-dark message event received!");
-                generateConsoleStyleSheet(fiddleThemeDark);
+            else if (event.origin === location.origin && event.data.type === "change-console-theme-dark") {
+                if (isWindowLoaded) {
+                    console.log("sub-console-panel-iframe: change-console-theme-dark message event received!");
+                    runScheduledTask({type: "change-console-theme-dark", theme: event.data.theme});
+                }
+                else {
+                    todoTasksSinceLoad.push({ type: "change-console-theme-dark", theme: event.data.theme });
+                }
             }
-            else if (event.origin === location.origin && event.data == "console-show") {
-                console.log("sub-console-panel-iframe: console-show message event received!");
-                consolePanel.showConsolePanel();
-                consolePanelEl.style.display = "";
+            else if (event.origin === location.origin && event.data.type == "console-show") {
+                if (isWindowLoaded) {
+                    console.log("sub-console-panel-iframe: console-show message event received!");
+                    runScheduledTask({type: "console-show", theme: event.data.theme});
+                }
+                else {
+                    todoTasksSinceLoad.push({ type: "console-show", theme: event.data.theme });
+                }
+            }
 
-                myfiddleConsoleEl.shadowRoot.querySelector("#console-panel #console-input").focus();
-            }
+            else if (event.origin === location.origin && event.data.type == "console-hide") {
+                if (isWindowLoaded) {
+                    console.log("sub-console-panel-iframe: console-hide message event received!");
+                    runScheduledTask({type: "console-hide"});
 
-            else if (event.origin === location.origin && event.data == "console-hide") {
-                console.log("sub-console-panel-iframe: console-hide message event received!");
-                consolePanelEl.style.display = "none";
-                consolePanel.hideConsolePanel();
+                }
+                else {
+                    todoTasksSinceLoad.push({ type: "console-hide" });
+                }
             }
-            else if (event.origin === location.origin && event.data == "console-mobile-update") {
+            else if (event.origin === location.origin && event.data.type == "console-mobile-update") {
                 /*console.log("sub-console-panel-iframe: console-mobile-update message event received!");
                 if (data.isFiddleMobileMode) {
                     consolePanelEl.style.height = "100%";
