@@ -635,11 +635,6 @@ if (window.self !== window.top) {
   //call generateDocument() with empty code for the first time to initiate sub-iframe-ready message to parent on sub-iframe window load
   generateDocument({});
 
-  /*
-  function fiddleIframeElLoadEvHandler(event) {
-    console.log("fiddleIframeEl load event !");
-  }
-    */
 
   function generateIframe() {
     if (fiddleIframeEl) {
@@ -666,54 +661,6 @@ if (window.self !== window.top) {
     document.write(htmlDocumentCode);
     document.close();
   }
-
-  /*
-  function reInitialiseFiddleIframeScript() {
-
-    var consolePanelWindow = consolePanelIframeEl.contentWindow;
-    var fiddleIframeWindow = fiddleIframeEl.contentWindow;
-
-    //Start monkey-patching console.whatever
-    fiddleIframeWindow.originalConsoleLog = fiddleIframeWindow.console.log;
-    fiddleIframeWindow.originalConsoleWarn = fiddleIframeWindow.console.warn;
-    fiddleIframeWindow.originalConsoleInfo = fiddleIframeWindow.console.info;
-    fiddleIframeWindow.originalConsoleError = fiddleIframeWindow.console.error;
-
-    fiddleIframeWindow.console.log = function (...args) {
-      consolePanelWindow.console.log(...args);
-      //fiddleIframeWindow.originalConsoleLog.apply(console, args);
-    }
-    //End monkey-patching console.whatever
-
-    var fiddleIframeWindowErrorEvHandler = function () {
-      fiddleIframeWindow.detectedError = e;
-    }
-
-    fiddleIframeWindow.removeEventListener("error", fiddleIframeWindowErrorEvHandler);
-    fiddleIframeWindow.addEventListener("error", fiddleIframeWindowErrorEvHandler);
-
-    var fiddleIframeWindowLoadEvHandler = function () {
-      //console.log("load event inside the sub iframe!");
-      //console.log("-----------------------------");
-      fiddleIframeWindow.parent.postMessage({ type: "sub-iframe-loaded" }, location.origin);// notify parent iframe of load event
-
-
-      //fiddleIframeWindow.console.log("sub iframe load");
-      //fiddleIframeWindow.console.log("window.detectedError = ", window.detectedError);
-
-      if (fiddleIframeWindow.detectedError) {
-        consolePanelWindow.console.error(fiddleIframeWindow.detectedError.toString());
-      }
-    };
-
-
-    fiddleIframeWindow.isProdMode = location.origin === "https://hassoon-github.github.io" ? true : false;
-    fiddleIframeWindow.fiddleOrigin = fiddleIframeWindow.isProdMode ? "https://ghanhass.github.io" : "http://localhost:4200";
-
-    fiddleIframeWindow.removeEventListener("load", fiddleIframeWindowLoadEvHandler);
-    fiddleIframeWindow.addEventListener("load", fiddleIframeWindowLoadEvHandler);
-  }
-    */
 
   /**
    * 
@@ -749,6 +696,21 @@ if (window.self !== window.top) {
             console.log = function(...args){
               parent.consolePanelIframeEl.contentWindow.console.log(...args);
               //originalConsoleLog.apply(console, args);
+            }
+
+            console.warn = function(...args){
+              parent.consolePanelIframeEl.contentWindow.console.warn(...args);
+              //originalConsoleWarn.apply(console, args);
+            }
+
+            console.info = function(...args){
+              parent.consolePanelIframeEl.contentWindow.console.info(...args);
+              //originalConsoleInfo.apply(console, args);
+            }
+
+            console.error = function(...args){
+              parent.consolePanelIframeEl.contentWindow.console.error(...args);
+              //originalConsoleError.apply(console, args);
             }
                 
 
@@ -795,13 +757,13 @@ if (window.self !== window.top) {
     if (event.origin === location.origin && event.data.type === "sub-iframe-loaded") {//sub fiddle iframe loaded ? inform top and align console panel theme with fiddle theme
       //console.log("iframe message event received: ", event);
       window.parent.postMessage({ type: "sub-iframe-loaded" }, fiddleOrigin);
-      console.log("fiddle iframe: message event received : ", event);
+      //console.log("fiddle iframe: message event received : ", event);
     }
     else if (event.origin === fiddleOrigin && event.data.type === "run") {
       //console.log("iframe RUN message even received: ", event);
       window.parent.postMessage({ type: "run-message-received" }, fiddleOrigin);
       var data = JSON.parse(event.data.data);
-      console.log("run data = ", data);
+      //console.log("run data = ", data);
       currentFiddleTheme = data.currentTheme;
       isConsoleOn = data.isConsoleOn;
       if (isConsoleOn) {
@@ -819,7 +781,7 @@ if (window.self !== window.top) {
     }
     else if (event.origin === fiddleOrigin && event.data.type === "run-arbitrary-html") {
       var keys = Object.keys(arbitraryHtmlObj)
-      console.log('arbitraryHtmlObj = ', arbitraryHtmlObj);
+      //console.log('arbitraryHtmlObj = ', arbitraryHtmlObj);
       let arbitraryHtmlId = JSON.parse(event.data.data).arbitraryHtmlId;
       if (keys.includes(earbitraryHtmlId)) {
         messageObj = {

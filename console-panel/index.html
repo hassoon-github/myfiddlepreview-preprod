@@ -173,7 +173,7 @@
             /*END setting up mutation observer logic*/
 
             if (todoTasksSinceLoad.length) {
-                console.log("todoTasksSinceLoad array on sub iframe load = ", todoTasksSinceLoad);
+                //console.log("todoTasksSinceLoad array on sub iframe load = ", todoTasksSinceLoad);
                 todoTasksSinceLoad.forEach((task) => {
                     runScheduledTask(task);
                 })
@@ -197,7 +197,7 @@
 
             if (event.origin === location.origin && event.data.type === "change-console-theme-light") {
                 if (isWindowLoaded) {
-                    console.log("sub-console-panel-iframe: change-console-theme-light message event received!");
+                    //console.log("sub-console-panel-iframe: change-console-theme-light message event received!");
                     runScheduledTask({type: "change-console-theme-light", theme: event.data.theme});
                 }
                 else {
@@ -206,7 +206,7 @@
             }
             else if (event.origin === location.origin && event.data.type === "change-console-theme-dark") {
                 if (isWindowLoaded) {
-                    console.log("sub-console-panel-iframe: change-console-theme-dark message event received!");
+                    //console.log("sub-console-panel-iframe: change-console-theme-dark message event received!");
                     runScheduledTask({type: "change-console-theme-dark", theme: event.data.theme});
                 }
                 else {
@@ -215,7 +215,7 @@
             }
             else if (event.origin === location.origin && event.data.type == "console-show") {
                 if (isWindowLoaded) {
-                    console.log("sub-console-panel-iframe: console-show message event received!");
+                    //console.log("sub-console-panel-iframe: console-show message event received!");
                     runScheduledTask({type: "console-show", theme: event.data.theme});
                 }
                 else {
@@ -225,7 +225,7 @@
 
             else if (event.origin === location.origin && event.data.type == "console-hide") {
                 if (isWindowLoaded) {
-                    console.log("sub-console-panel-iframe: console-hide message event received!");
+                    //console.log("sub-console-panel-iframe: console-hide message event received!");
                     runScheduledTask({type: "console-hide"});
 
                 }
