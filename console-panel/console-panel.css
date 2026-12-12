@@ -1,3 +1,10 @@
+html, body{
+    height: 100%;
+}
+
+body{
+    margin: 0px;
+}
 /******START Console panel******/
 #console-panel.console-panel .dev-tools-icon-container,
 #console-panel.console-panel .dev-tools-icon-container *,

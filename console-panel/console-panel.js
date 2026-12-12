@@ -1142,12 +1142,10 @@
 
         ConsolePanel.prototype.render = function () {
             var that = this;
-            var shadow = myfiddleConsoleEl.shadowRoot;
-
             var consolePanelContainer = document.createElement('div');
             consolePanelContainer.id = 'console-panel';
             consolePanelContainer.className = 'console-panel';
-            shadow.append(consolePanelContainer);
+            document.body.append(consolePanelContainer);
 
             var devToolsIconContainer = document.createElement('div');
             this.devToolsIconContainer = devToolsIconContainer;
