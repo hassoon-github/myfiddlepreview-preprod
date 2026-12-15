@@ -751,11 +751,6 @@ body{
     position: relative;
 }
 
-#console-panel.console-panel input#console-input:focus,
-#console-panel.console-panel input#console-input:focus-visible {
-    border-bottom: 1px solid var(--themeCursorForeground);
-}
-
 form#console-input-form::before {
     content: '>';
     position: absolute;
