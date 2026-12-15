@@ -667,7 +667,7 @@ if (window.self !== window.top) {
    * @param {{html: string,  css: string, js: string}} data Object containing HTML, CSS and JavaScript code for the usage to render the HTML
    */
   function generateDocument(data) {
-    //console.log("generateFiddleCode data: ", data);
+    //console.log("generateDocument data: ", data);
     let htmlCode = data.html || '';
     let cssCode = data.css || '';
     let jsCode = data.js || "";
@@ -741,6 +741,7 @@ if (window.self !== window.top) {
 
   window.addEventListener("message", function (event) {
     var messageObj = {};
+    //console.log("server iframe message event received: ", event);
 
     if (event.origin === location.origin) { //messages coming from sub iframes
       if (event.data.type === "sub-iframe-loaded") {//sub fiddle iframe loaded ? inform top and align console panel theme with fiddle theme
@@ -755,9 +756,9 @@ if (window.self !== window.top) {
     }
 
     else if(event.origin === fiddleOrigin){ //messages coming from top
-
+      
       if (event.data.type === "run") {
-        //console.log("iframe RUN message even received: ", event);
+        //console.log("server iframe run message even received: ", event);
         window.parent.postMessage({ type: "run-message-received" }, fiddleOrigin);
         var data = JSON.parse(event.data.data);
         //console.log("run data = ", data);
@@ -773,24 +774,26 @@ if (window.self !== window.top) {
         }
         generateDocument(data);
       }
-      else if (event.origin === fiddleOrigin && event.data.type === "print") {
+      else if (event.data.type === "print") {
         fiddleIframeEl.contentWindow.print();
       }
-      else if (event.origin === fiddleOrigin && event.data.type === "run-arbitrary-html") {
+      else if (event.data.type === "run-arbitrary-html") {
+        //console.log("server iframe run-arbitrary-html message even received: ", event);
         var keys = Object.keys(arbitraryHtmlObj)
-        //console.log('arbitraryHtmlObj = ', arbitraryHtmlObj);
-        let arbitraryHtmlId = JSON.parse(event.data.data).arbitraryHtmlId;
-        if (keys.includes(earbitraryHtmlId)) {
+        let arbitraryHtmlId = JSON.parse(event.data.data).data;
+        //console.log("arbitraryHtmlId = ", arbitraryHtmlId);
+        if (keys.includes(arbitraryHtmlId)) {
           messageObj = {
             type: "console-hide"
           }
           consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
           consolePanelIframeEl.classList.add("hide");
+          //console.log('arbitraryHtmlObj = ', arbitraryHtmlObj);
           generateDocument({ html: arbitraryHtmlObj[arbitraryHtmlId] })
         }
       }
 
-      else if (event.origin === fiddleOrigin && event.data.type === "change-console-theme") {
+      else if (event.data.type === "change-console-theme") {
         let themeObj = JSON.parse(event.data.data).currentTheme;
         messageObj = { theme: themeObj };
 
@@ -804,7 +807,7 @@ if (window.self !== window.top) {
         consolePanelIframeEl.style.boxShadow = "0px 0px 5px 0px " + themeObj.data.colors.tableBorderColor;
         consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
       }
-      else if (event.origin === fiddleOrigin && event.data.type == "console-show") {
+      else if (event.data.type == "console-show") {
         let themeObj = JSON.parse(event.data.data).currentTheme;
         messageObj = {
           type: "console-show",
@@ -815,7 +818,7 @@ if (window.self !== window.top) {
         consolePanelIframeEl.classList.remove("hide");
         consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
       }
-      else if (event.origin === fiddleOrigin && event.data.type == "console-hide") {
+      else if (event.data.type == "console-hide") {
         messageObj = {
           type: "console-hide"
         }
