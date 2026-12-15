@@ -5,11 +5,6 @@
     <meta charset="utf-8">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <script>
-        window.onerror = function (e) {
-            window.detectedError = e;
-        };
-    </script>
-    <script>
         var isWindowLoaded = false;
         var todoTasksSinceLoad = [];
         var currentFiddleTheme;
@@ -143,7 +138,7 @@
             isWindowLoaded = true;
             //console.log("load event inside the sub iframe!");
             //console.log("-----------------------------");
-            window.parent.postMessage({ type: "sub-console-panel-iframe-loaded" }, location.origin);// notify parent iframe of load event
+            //window.parent.postMessage({ type: "sub-console-panel-iframe-loaded" }, location.origin);// notify parent iframe of load event (/!\ not needed for now)
 
             consolePanel.enable();
 
@@ -163,17 +158,6 @@
             }
 
             //console.log("sub iframe load");
-            //console.log("window.detectedError = ", window.detectedError);
-
-            /*if (window.isConsoleOn || window.detectedError) {
-                window.parent.postMessage("detected-error", fiddleOrigin);
-                consolePanel.showConsolePanel();
-                consolePanelEl.style.display = "";
-            }*/
-
-            if (window.detectedError) {
-                console.error(window.detectedError.toString());
-            }
         });
 
         window.addEventListener("message", function (event) {
@@ -215,15 +199,6 @@
                 else {
                     todoTasksSinceLoad.push({ type: "console-hide" });
                 }
-            }
-            else if (event.origin === location.origin && event.data.type == "console-mobile-update") {
-                /*console.log("sub-console-panel-iframe: console-mobile-update message event received!");
-                if (data.isFiddleMobileMode) {
-                    consolePanelEl.style.height = "100%";
-                }
-                else {
-                    consolePanelEl.style.height = "300px";
-                }*/
             }
         });
     </script>

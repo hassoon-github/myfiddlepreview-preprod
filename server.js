@@ -681,59 +681,47 @@ if (window.self !== window.top) {
     			    <meta name="referrer" content="strict-origin-when-cross-origin">
               <script>
 					  	window.onerror = function(e) {
-					  		window.detectedError = e;
+                console.error(e);
+                parent.postMessage({type: 'fiddle-error-detected'}, location.origin); //notify server iframe of errors.
 					  	};
 					    </script>
-						<script>
+						  <script>
 
-            var isProdMode = location.origin === "https://hassoon-github.github.io" ? true : false;
-            var fiddleOrigin = isProdMode ? "https://ghanhass.github.io" : "http://localhost:4200";
+              var isProdMode = location.origin === "https://hassoon-github.github.io" ? true : false;
+              var fiddleOrigin = isProdMode ? "https://ghanhass.github.io" : "http://localhost:4200";
 
-            const originalConsoleLog = console.log;
-            const originalConsoleWarn = console.warn;
-            const originalConsoleInfo = console.info;
-            const originalConsoleError = console.error;
-            console.log = function(...args){
-              parent.consolePanelIframeEl.contentWindow.console.log(...args);
-              //originalConsoleLog.apply(console, args);
-            }
+              const originalConsoleLog = console.log;
+              const originalConsoleWarn = console.warn;
+              const originalConsoleInfo = console.info;
+              const originalConsoleError = console.error;
+              console.log = function(...args){
+                parent.consolePanelIframeEl.contentWindow.console.log(...args);
+                //originalConsoleLog.apply(console, args);
+              }
 
-            console.warn = function(...args){
-              parent.consolePanelIframeEl.contentWindow.console.warn(...args);
-              //originalConsoleWarn.apply(console, args);
-            }
+              console.warn = function(...args){
+                parent.consolePanelIframeEl.contentWindow.console.warn(...args);
+                //originalConsoleWarn.apply(console, args);
+              }
 
-            console.info = function(...args){
-              parent.consolePanelIframeEl.contentWindow.console.info(...args);
-              //originalConsoleInfo.apply(console, args);
-            }
+              console.info = function(...args){
+                parent.consolePanelIframeEl.contentWindow.console.info(...args);
+                //originalConsoleInfo.apply(console, args);
+              }
 
-            console.error = function(...args){
-              parent.consolePanelIframeEl.contentWindow.console.error(...args);
-              //originalConsoleError.apply(console, args);
-            }
-                
-
-						window.addEventListener("load", function () {
-							//console.log("load event inside the sub iframe!");
-							//console.log("-----------------------------");
-							window.parent.postMessage({type:"sub-iframe-loaded"}, location.origin);// notify parent iframe of load event
+              console.error = function(...args){
+                parent.consolePanelIframeEl.contentWindow.console.error(...args);
+                //originalConsoleError.apply(console, args);
+              }
 
 
-              //console.log("sub iframe load");
-		          //console.log("window.detectedError = ", window.detectedError);
-    
-              /*if(window.isConsoleOn || window.detectedError){
-		          	window.parent.postMessage("detected-error", fiddleOrigin);
-		          	consolePanel.showConsolePanel();
-		          	consolePanelEl.style.display = "";
-		          }*/
-    
-		          if(window.detectedError){
-		          	console.error(window.detectedError.toString());
-		          }
-						});
-						</script>
+						  window.addEventListener("load", function () {
+						  	//console.log("load event inside the sub iframe!");
+						  	//console.log("-----------------------------");
+						  	window.parent.postMessage({type:"sub-iframe-loaded"}, location.origin); //notify server iframe of load event
+                //console.log("sub iframe load");
+						  });
+						  </script>
     			    </head>
     			    <body> 
     			        ${htmlCode}
@@ -754,77 +742,87 @@ if (window.self !== window.top) {
   window.addEventListener("message", function (event) {
     var messageObj = {};
 
-    if (event.origin === location.origin && event.data.type === "sub-iframe-loaded") {//sub fiddle iframe loaded ? inform top and align console panel theme with fiddle theme
-      //console.log("iframe message event received: ", event);
-      window.parent.postMessage({ type: "sub-iframe-loaded" }, fiddleOrigin);
-      //console.log("fiddle iframe: message event received : ", event);
+    if (event.origin === location.origin) { //messages coming from sub iframes
+      if (event.data.type === "sub-iframe-loaded") {//sub fiddle iframe loaded ? inform top and align console panel theme with fiddle theme
+        //console.log("server iframe message event received: ", event);
+        window.parent.postMessage({ type: "sub-iframe-loaded" }, fiddleOrigin);
+        //console.log("server iframe: message event received : ", event);
+      }
+      else if (event.data.type === "fiddle-error-detected") {//serber iframe received  fiddle-error-detected message? notify top
+        //console.log("fiddle-error-detected: ", event);
+        window.parent.postMessage({ type: "fiddle-error-detected" }, fiddleOrigin);
+      }
     }
-    else if (event.origin === fiddleOrigin && event.data.type === "run") {
-      //console.log("iframe RUN message even received: ", event);
-      window.parent.postMessage({ type: "run-message-received" }, fiddleOrigin);
-      var data = JSON.parse(event.data.data);
-      //console.log("run data = ", data);
-      currentFiddleTheme = data.currentTheme;
-      isConsoleOn = data.isConsoleOn;
-      if (isConsoleOn) {
+
+    else if(event.origin === fiddleOrigin){ //messages coming from top
+
+      if (event.data.type === "run") {
+        //console.log("iframe RUN message even received: ", event);
+        window.parent.postMessage({ type: "run-message-received" }, fiddleOrigin);
+        var data = JSON.parse(event.data.data);
+        //console.log("run data = ", data);
+        currentFiddleTheme = data.currentTheme;
+        isConsoleOn = data.isConsoleOn;
+        if (isConsoleOn) {
+          messageObj = {
+            type: "console-show",
+            theme: currentFiddleTheme
+          }
+          consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
+          consolePanelIframeEl.classList.remove("hide");
+        }
+        generateDocument(data);
+      }
+      else if (event.origin === fiddleOrigin && event.data.type === "print") {
+        fiddleIframeEl.contentWindow.print();
+      }
+      else if (event.origin === fiddleOrigin && event.data.type === "run-arbitrary-html") {
+        var keys = Object.keys(arbitraryHtmlObj)
+        //console.log('arbitraryHtmlObj = ', arbitraryHtmlObj);
+        let arbitraryHtmlId = JSON.parse(event.data.data).arbitraryHtmlId;
+        if (keys.includes(earbitraryHtmlId)) {
+          messageObj = {
+            type: "console-hide"
+          }
+          consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
+          consolePanelIframeEl.classList.add("hide");
+          generateDocument({ html: arbitraryHtmlObj[arbitraryHtmlId] })
+        }
+      }
+
+      else if (event.origin === fiddleOrigin && event.data.type === "change-console-theme") {
+        let themeObj = JSON.parse(event.data.data).currentTheme;
+        messageObj = { theme: themeObj };
+
+        if (themeObj.id == "dark-theme") {
+          messageObj.type = "change-console-theme-dark";
+        }
+        else if (themeObj.id == "light-theme") {
+          messageObj.type = "change-console-theme-light";
+        }
+
+        consolePanelIframeEl.style.boxShadow = "0px 0px 5px 0px " + themeObj.data.colors.tableBorderColor;
+        consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
+      }
+      else if (event.origin === fiddleOrigin && event.data.type == "console-show") {
+        let themeObj = JSON.parse(event.data.data).currentTheme;
         messageObj = {
           type: "console-show",
-          theme: currentFiddleTheme
+          theme: themeObj
         }
-        consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
+
+        isConsoleOn = true;
         consolePanelIframeEl.classList.remove("hide");
+        consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
       }
-      generateDocument(data);
-    }
-    else if (event.origin === fiddleOrigin && event.data.type === "print") {
-      fiddleIframeEl.contentWindow.print();
-    }
-    else if (event.origin === fiddleOrigin && event.data.type === "run-arbitrary-html") {
-      var keys = Object.keys(arbitraryHtmlObj)
-      //console.log('arbitraryHtmlObj = ', arbitraryHtmlObj);
-      let arbitraryHtmlId = JSON.parse(event.data.data).arbitraryHtmlId;
-      if (keys.includes(earbitraryHtmlId)) {
+      else if (event.origin === fiddleOrigin && event.data.type == "console-hide") {
         messageObj = {
           type: "console-hide"
         }
-        consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
+        isConsoleOn = false;
         consolePanelIframeEl.classList.add("hide");
-        generateDocument({ html: arbitraryHtmlObj[arbitraryHtmlId] })
+        consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
       }
-    }
-
-    else if (event.origin === fiddleOrigin && event.data.type === "change-console-theme") {
-      let themeObj = JSON.parse(event.data.data).currentTheme;
-      messageObj = { theme: themeObj };
-
-      if (themeObj.id == "dark-theme") {
-        messageObj.type = "change-console-theme-dark";
-      }
-      else if (themeObj.id == "light-theme") {
-        messageObj.type = "change-console-theme-light";
-      }
-
-      consolePanelIframeEl.style.boxShadow = "0px 0px 5px 0px " + themeObj.data.colors.tableBorderColor;
-      consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
-    }
-    else if (event.origin === fiddleOrigin && event.data.type == "console-show") {
-      let themeObj = JSON.parse(event.data.data).currentTheme;
-      messageObj = {
-        type: "console-show",
-        theme: themeObj
-      }
-
-      isConsoleOn = true;
-      consolePanelIframeEl.classList.remove("hide");
-      consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
-    }
-    else if (event.origin === fiddleOrigin && event.data.type == "console-hide") {
-      messageObj = {
-        type: "console-hide"
-      }
-      isConsoleOn = false;
-      consolePanelIframeEl.classList.add("hide");
-      consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
     }
     /*else if (event.origin === fiddleOrigin && event.data.type == "console-mobile-update") {
       consolePanelIframeEl.contentWindow.postMessage("console-mobile-update", location.origin);
