@@ -741,7 +741,7 @@ if (window.self !== window.top) {
 
   window.addEventListener("message", function (event) {
     var messageObj = {};
-    //console.log("server iframe message event received: ", event);
+    //console.log("server iframe message event received: ", event.data.type);
 
     if (event.origin === location.origin) { //messages coming from sub iframes
       if (event.data.type === "sub-iframe-loaded") {//sub fiddle iframe loaded ? inform top and align console panel theme with fiddle theme
@@ -752,6 +752,9 @@ if (window.self !== window.top) {
       else if (event.data.type === "fiddle-error-detected") {//serber iframe received  fiddle-error-detected message? notify top
         //console.log("fiddle-error-detected: ", event);
         window.parent.postMessage({ type: "fiddle-error-detected" }, fiddleOrigin);
+      }
+      else if(event.data.type === "sub-console-panel-iframe-loaded"){
+        window.parent.postMessage({type: "sub-console-panel-iframe-loaded"}, fiddleOrigin);
       }
     }
 
@@ -764,14 +767,14 @@ if (window.self !== window.top) {
         //console.log("run data = ", data);
         currentFiddleTheme = data.currentTheme;
         isConsoleOn = data.isConsoleOn;
-        if (isConsoleOn) {
+        /*if (isConsoleOn) {
           messageObj = {
             type: "console-show",
             theme: currentFiddleTheme
           }
           consolePanelIframeEl.contentWindow.postMessage(messageObj, location.origin);
           consolePanelIframeEl.classList.remove("hide");
-        }
+        }*/
         generateDocument(data);
       }
       else if (event.data.type === "print") {
@@ -798,10 +801,10 @@ if (window.self !== window.top) {
         messageObj = { theme: themeObj };
 
         if (themeObj.id == "dark-theme") {
-          messageObj.type = "change-console-theme-dark";
+          messageObj.type = "change-console-dark-theme";
         }
         else if (themeObj.id == "light-theme") {
-          messageObj.type = "change-console-theme-light";
+          messageObj.type = "change-console-light-theme";
         }
 
         consolePanelIframeEl.style.boxShadow = "0px 0px 5px 0px " + themeObj.data.colors.tableBorderColor;

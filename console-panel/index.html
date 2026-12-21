@@ -115,7 +115,7 @@
         function runScheduledTask(messageObj) {
             switch (true) {
                 case (messageObj.type == "console-show"):
-                    generateConsoleStyleSheet(messageObj.theme);
+                    //generateConsoleStyleSheet(messageObj.theme);
                     consolePanel.showConsolePanel();
                     consolePanelEl.style.display = "";
                     document.querySelector("#console-panel #console-input").focus();
@@ -125,10 +125,10 @@
                     consolePanelEl.style.display = "none";
                     consolePanel.hideConsolePanel();
                     break;
-                case (messageObj.type == "change-console-theme-light"):
+                case (messageObj.type == "change-console-light-theme"):
                     generateConsoleStyleSheet(fiddleThemeLight);
                     break;
-                case (messageObj.type == "change-console-theme-dark"):
+                case (messageObj.type == "change-console-dark-theme"):
                     generateConsoleStyleSheet(fiddleThemeDark);
                     break;
             }
@@ -138,7 +138,7 @@
             isWindowLoaded = true;
             //console.log("load event inside the sub iframe!");
             //console.log("-----------------------------");
-            //window.parent.postMessage({ type: "sub-console-panel-iframe-loaded" }, location.origin);// notify parent iframe of load event (/!\ not needed for now)
+            window.parent.postMessage({ type: "sub-console-panel-iframe-loaded" }, location.origin);// notify parent iframe of load event (/!\ not needed for now)
 
             consolePanel.enable();
 
@@ -162,22 +162,22 @@
 
         window.addEventListener("message", function (event) {
 
-            if (event.origin === location.origin && event.data.type === "change-console-theme-light") {
+            if (event.origin === location.origin && event.data.type === "change-console-light-theme") {
                 if (isWindowLoaded) {
-                    //console.log("sub-console-panel-iframe: change-console-theme-light message event received!");
-                    runScheduledTask({type: "change-console-theme-light", theme: event.data.theme});
+                    //console.log("sub-console-panel-iframe: change-console-light-theme message event received!");
+                    runScheduledTask({type: "change-console-light-theme", theme: event.data.theme});
                 }
                 else {
-                    todoTasksSinceLoad.push({ type: "change-console-theme-light", theme: event.data.theme });
+                    todoTasksSinceLoad.push({ type: "change-console-light-theme", theme: event.data.theme });
                 }
             }
-            else if (event.origin === location.origin && event.data.type === "change-console-theme-dark") {
+            else if (event.origin === location.origin && event.data.type === "change-console-dark-theme") {
                 if (isWindowLoaded) {
-                    //console.log("sub-console-panel-iframe: change-console-theme-dark message event received!");
-                    runScheduledTask({type: "change-console-theme-dark", theme: event.data.theme});
+                    //console.log("sub-console-panel-iframe: change-console-dark-theme message event received!");
+                    runScheduledTask({type: "change-console-dark-theme", theme: event.data.theme});
                 }
                 else {
-                    todoTasksSinceLoad.push({ type: "change-console-theme-dark", theme: event.data.theme });
+                    todoTasksSinceLoad.push({ type: "change-console-dark-theme", theme: event.data.theme });
                 }
             }
             else if (event.origin === location.origin && event.data.type == "console-show") {
